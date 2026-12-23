@@ -1,0 +1,20 @@
+{
+  "name": "deepseek-peak-widget",
+  "productName": "DeepSeek Peak Widget",
+  "version": "1.0.1",
+  "description": "Портативный виджет рабочего стола Windows: пиковые часы API DeepSeek, обратный отсчёт, шкала суток и баланс",
+  "main": "src/main.js",
+  "author": "takomak2012-cyber",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "make-icon": "python3 scripts/make_icon.py",
+    "package:win": "electron-packager . DeepSeekPeakWidget --platform=win32 --arch=x64 --out=dist --overwrite --icon=assets/icon.ico --asar --extra-resource=assets/icon.ico --extra-resource=assets/icon.png --ignore=\"^/(test|dist|build|scripts|node_modules|\\.git|\\.gitignore|README\\.md)\""
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}

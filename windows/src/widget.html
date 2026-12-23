@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+  <title>DeepSeek Peak Widget</title>
+  <link rel="stylesheet" href="widget.css">
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="glow glow-tr" aria-hidden="true"></div>
+    <div class="glow glow-bl" aria-hidden="true"></div>
+    <div class="decor-rings" aria-hidden="true"><span class="ring ring-1"></span><span class="ring ring-2"></span></div>
+    <div class="card-border" aria-hidden="true"></div>
+
+    <div class="content" id="content">
+      <header class="header">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 38 38" width="100%" height="100%" focusable="false">
+            <polygon points="17.1,7.41 18.77,14.67 26.03,16.34 18.77,18.01 17.1,25.27 15.43,18.01 8.17,16.34 15.43,14.67" fill="#ffffff" fill-opacity="0.97"/>
+            <circle cx="26.98" cy="26.22" r="2.09" fill="#ffffff" fill-opacity="0.92"/>
+          </svg>
+        </div>
+        <div class="title-block">
+          <div class="title">DeepSeek</div>
+          <div class="subtitle" id="subtitle">Пиковые часы API · --:--:-- МСК</div>
+        </div>
+        <div class="status-pill" id="statusPill" title="Статус DeepSeek API">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-text" id="statusText">НЕ ПИК</span>
+        </div>
+      </header>
+
+      <section class="countdown-block">
+        <div class="caption-row">
+          <div class="caption" id="caption">До пикового времени</div>
+          <div class="detail" id="detail">сегодня, 09:00 МСК</div>
+        </div>
+        <div class="tiles" id="tiles">
+          <div class="tile" id="tileH"><div class="tile-number" id="numH">--</div><div class="tile-unit">ч</div></div>
+          <div class="tile" id="tileM"><div class="tile-number" id="numM">--</div><div class="tile-unit">мин</div></div>
+          <div class="tile" id="tileS"><div class="tile-number" id="numS">--</div><div class="tile-unit">сек</div></div>
+        </div>
+      </section>
+
+      <div class="balance-row" id="balanceRow" hidden>
+        <span class="balance-dot" id="balanceDot" aria-hidden="true"></span>
+        <span class="balance-text" id="balanceText">Баланс: укажите API-ключ</span>
+      </div>
+
+      <section class="schedule-block" id="scheduleBlock">
+        <div class="schedule-head" id="scheduleHead">Пиковые часы · МСК</div>
+        <div class="timeline" id="timeline">
+          <div class="tl-track"><div class="tl-segments" id="tlSegments"></div></div>
+          <div class="tl-marker" id="tlMarker">
+            <span class="tl-line"></span>
+            <span class="tl-halo"></span>
+            <span class="tl-dot"><span class="tl-core"></span></span>
+          </div>
+          <div class="tl-ticks" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+        </div>
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <footer class="footer">
+        <div class="footer-note" id="footerNote"></div>
+        <button type="button" class="gear-button" id="gearButton" title="Настройки виджета" aria-label="Настройки виджета">
+          <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <script src="schedule.js"></script>
+  <script src="timezone.js"></script>
+  <script src="balance.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>

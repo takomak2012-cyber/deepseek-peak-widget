@@ -67,14 +67,19 @@
   fetch(API).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(rel){
     var box=document.getElementById("downloads");
     box.innerHTML="";
-    var names={"Android":"Android APK","Windows":"Windows x64","Linux":"Linux"};
+    var names={"Android":"Android APK","Windows":"Windows x64","Linux":"Linux (исходники)"};
+    function fmtSize(bytes){
+      if(!Number.isFinite(bytes)||bytes<=0)return "—";
+      if(bytes<1048576)return Math.max(1,Math.round(bytes/1024))+" КБ";
+      return (bytes/1048576).toFixed(1)+" МБ";
+    }
     (rel.assets||[]).forEach(function(a){
       var title=a.name;
       for(var k in names){if(a.name.toLowerCase().indexOf(k.toLowerCase())>=0){title=names[k];break;}}
       var link=document.createElement("a");
       link.className="btn";
       link.href=a.browser_download_url;
-      link.textContent=title+" · "+(a.size/1048576).toFixed(1)+" МБ";
+      link.textContent=title+" · "+fmtSize(Number(a.size));
       box.appendChild(link);
       box.appendChild(document.createTextNode(" "));
     });

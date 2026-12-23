@@ -2,7 +2,7 @@
 
 Красивый настольный виджет с обратным отсчётом до пиковых часов DeepSeek API.
 
-Версия **1.0.1**. Бесплатно, исходный код открыт.
+Версия **1.0.2**. Бесплатно, исходный код открыт.
 
 ## Возможности
 
@@ -13,16 +13,16 @@
 - Показ баланса DeepSeek API (официальный endpoint `/user/balance`, API-ключ хранится только локально).
 - Свободное перемещение виджета по рабочему столу.
 - 5 тем оформления, 3 размера, регулировка прозрачности.
-- Версии для Linux (GTK3), Windows (Electron) и Android (нативный AppWidget).
+- Версии для Linux (GTK3), Windows (нативный C#/Win32) и Android (нативный AppWidget).
 - Ссылка на сайт разработчика: <https://takomak2012-cyber.github.io/>
 
 ## Скачать
 
 Готовые сборки публикуются в разделе **Releases** этого репозитория:
 
-- `DeepSeekPeakWidget-v1.0.1-Android.apk` — Android 7.0+ (minSdk 24)
-- `DeepSeekPeakWidget-v1.0.1-Windows-x64.zip` — портативная сборка Windows x64
-- `DeepSeekPeakWidget-v1.0.1-Linux.tar.gz` — исходники для Linux + установщик
+- `DeepSeekPeakWidget-v1.0.2-Android.apk` — Android 7.0+ (minSdk 24)
+- `DeepSeekPeakWidget-v1.0.2-Windows-x64.zip` — нативная портативная сборка Windows x64 (C#/Win32)
+- `DeepSeekPeakWidget-v1.0.2-Linux.tar.gz` — исходники для Linux + установщик
 
 Подробнее на странице проекта: <https://takomak2012-cyber.github.io/deepseek-peak-widget/>
 
@@ -31,8 +31,8 @@
 Требования: Python 3.10+, GTK 3, PyGObject, Cairo, libadwaita 1 (для окна настроек).
 
 ```bash
-tar -xzf DeepSeekPeakWidget-v1.0.1-Linux.tar.gz
-cd DeepSeekPeakWidget-v1.0.1-Linux
+tar -xzf DeepSeekPeakWidget-v1.0.2-Linux.tar.gz
+cd DeepSeekPeakWidget-v1.0.2-Linux
 ./install-linux.sh
 deepseek-peak-widget
 ```
@@ -50,13 +50,13 @@ python3 settings.py
 
 ## Windows
 
-Распакуйте `DeepSeekPeakWidget-v1.0.1-Windows-x64.zip` в любую папку и запустите `DeepSeekPeakWidget.exe`. Установка не требуется. Настройки доступны через шестерёнку, правый клик по виджету или меню в системном трее.
+Нативная сборка C#/.NET 8 + WinForms (Windows 10/11 x64, self-contained — .NET устанавливать не нужно). Распакуйте `DeepSeekPeakWidget-v1.0.2-Windows-x64.zip` в любую папку и запустите `DeepSeekPeakWidget.exe`. Установка не требуется. Настройки доступны через шестерёнку, правый клик по виджету или меню в системном трее.
 
 Исходники находятся в каталоге [`windows/`](windows/).
 
 ## Android
 
-Скопируйте `DeepSeekPeakWidget-v1.0.1-Android.apk` на устройство и установите (разрешите установку из неизвестных источников). После запуска добавьте виджет на главный экран кнопкой «Добавить виджет на главный экран» или через меню лаунчера.
+Скопируйте `DeepSeekPeakWidget-v1.0.2-Android.apk` на устройство и установите (разрешите установку из неизвестных источников). После запуска добавьте виджет на главный экран кнопкой «Добавить виджет на главный экран» или через меню лаунчера.
 
 Исходники находятся в каталоге [`android/`](android/).
 

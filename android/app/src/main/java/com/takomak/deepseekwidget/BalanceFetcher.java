@@ -113,7 +113,7 @@ public final class BalanceFetcher {
             conn.setUseCaches(false);
             conn.setRequestProperty("Authorization", "Bearer " + key);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "DeepSeekWidget/1.0.1");
+            conn.setRequestProperty("User-Agent", "DeepSeekWidget/1.0.2");
 
             int code = conn.getResponseCode();
             if (code != HttpURLConnection.HTTP_OK) {

@@ -10,7 +10,7 @@ from typing import Any
 import logic
 
 APP_ID = "deepseek-peak-widget"
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 APP_WEBSITE = "https://takomak2012-cyber.github.io/"
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / APP_ID
 CONFIG_PATH = CONFIG_DIR / "config.json"

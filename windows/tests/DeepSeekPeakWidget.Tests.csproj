@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>DeepSeekPeakWidget.Tests</AssemblyName>
+    <RootNamespace>DeepSeekPeakWidget.Tests</RootNamespace>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\AppInfo.cs" Link="AppInfo.cs" />
+    <Compile Include="..\Schedule.cs" Link="Schedule.cs" />
+    <Compile Include="..\TimeZones.cs" Link="TimeZones.cs" />
+    <Compile Include="..\Balance.cs" Link="Balance.cs" />
+    <Compile Include="..\Theme.cs" Link="Theme.cs" />
+    <Compile Include="..\Config.cs" Link="Config.cs" />
+  </ItemGroup>
+</Project>

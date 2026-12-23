@@ -202,6 +202,25 @@ public final class PeakLogic {
         }
     }
 
+    /** Сегменты пиковых окон на шкале суток 00:00–24:00 в выбранном поясе. */
+    public static final class TimelineSegment {
+        public final float startMin;
+        public final float endMin;
+        public final PeakWindow window;
+
+        TimelineSegment(float startMin, float endMin, PeakWindow window) {
+            this.startMin = startMin;
+            this.endMin = endMin;
+            this.window = window;
+        }
+
+        boolean sameWindow(PeakWindow other) {
+            return other != null
+                    && other.startMin == window.startMin
+                    && other.endMin == window.endMin;
+        }
+    }
+
     /** Состояние расписания в конкретный момент. */
     public static final class State {
         public final Instant now;
@@ -214,10 +233,12 @@ public final class PeakLogic {
         public final List<PeakWindow> windows;
         public final int daysMask;
         public final boolean honorCnHolidays;
+        public final boolean todayHasPeak;
 
         State(Instant now, ZoneId displayZone, boolean isPeak, boolean disabled,
               long remainingSeconds, Instant boundary, PeakWindow currentWindow,
-              List<PeakWindow> windows, int daysMask, boolean honorCnHolidays) {
+              List<PeakWindow> windows, int daysMask, boolean honorCnHolidays,
+              boolean todayHasPeak) {
             this.now = now;
             this.displayZone = displayZone;
             this.isPeak = isPeak;
@@ -228,6 +249,7 @@ public final class PeakLogic {
             this.windows = windows;
             this.daysMask = daysMask;
             this.honorCnHolidays = honorCnHolidays;
+            this.todayHasPeak = todayHasPeak;
         }
 
         public String caption() {
@@ -371,10 +393,11 @@ public final class PeakLogic {
 
         if (safeWindows.isEmpty() || mask == 0) {
             return new State(now, zone, false, true, 0, null, null,
-                    safeWindows, mask, honorCnHolidays);
+                    safeWindows, mask, honorCnHolidays, false);
         }
 
         LocalDate todayMsk = now.atOffset(MSK).toLocalDate();
+        boolean todayHasPeak = dayHasPeak(todayMsk, safeWindows, mask, honorCnHolidays);
         List<Interval> intervals = new ArrayList<>();
         for (int offset = -1; offset <= 14; offset++) {
             LocalDate day = todayMsk.plusDays(offset);
@@ -410,7 +433,7 @@ public final class PeakLogic {
             long diffMs = current.end.toEpochMilli() - nowMillis;
             long remaining = diffMs <= 0 ? 0 : (diffMs + 999) / 1000;
             return new State(now, zone, true, false, remaining, current.end,
-                    current.window, safeWindows, mask, honorCnHolidays);
+                    current.window, safeWindows, mask, honorCnHolidays, todayHasPeak);
         }
 
         Interval next = null;
@@ -422,11 +445,99 @@ public final class PeakLogic {
         }
         if (next == null) {
             return new State(now, zone, false, true, 0, null, null,
-                    safeWindows, mask, honorCnHolidays);
+                    safeWindows, mask, honorCnHolidays, todayHasPeak);
         }
         long diffMs = next.start.toEpochMilli() - nowMillis;
         long remaining = diffMs <= 0 ? 0 : (diffMs + 999) / 1000;
         return new State(now, zone, false, false, remaining, next.start,
-                null, safeWindows, mask, honorCnHolidays);
+                null, safeWindows, mask, honorCnHolidays, todayHasPeak);
+    }
+
+    /** Есть ли в указанный день (по МСК) хотя бы одно активное пиковое окно. */
+    static boolean dayHasPeak(LocalDate mskDate, List<PeakWindow> windows,
+                              int daysMask, boolean honorCnHolidays) {
+        if (mskDate == null || windows == null || windows.isEmpty()) {
+            return false;
+        }
+        int mask = daysMask & 0x7F;
+        int dow = mskDate.getDayOfWeek().getValue() - 1;
+        if ((mask & (1 << dow)) == 0) {
+            return false;
+        }
+        ZonedDateTime midnight = mskDate.atStartOfDay(MSK);
+        for (PeakWindow window : windows) {
+            ZonedDateTime start = midnight.plusMinutes(window.startMin);
+            if (honorCnHolidays && isCnHoliday(start.toInstant())) {
+                continue;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Пиковые окна для шкалы суток 00:00–24:00 в выбранном часовом поясе.
+     * Учитывает окна соседних дней по МСК, выходящие за границы локальных суток
+     * (как в desktop-версии), и склеивает соседние части одного окна.
+     */
+    public static List<TimelineSegment> timelineSegmentsDisplay(List<PeakWindow> windows,
+                                                                 ZoneId displayZone,
+                                                                 LocalDate localDate) {
+        ZoneId zone = displayZone != null ? displayZone : ZoneId.of(TimeZones.DEFAULT_ZONE);
+        LocalDate date = localDate != null ? localDate : LocalDate.now(zone);
+        List<TimelineSegment> raw = new ArrayList<>();
+        if (windows == null || windows.isEmpty()) {
+            return raw;
+        }
+        ZonedDateTime dayStart = date.atStartOfDay(zone);
+        ZonedDateTime dayEnd = date.plusDays(1).atStartOfDay(zone);
+        for (int delta = -1; delta <= 1; delta++) {
+            LocalDate mskDay = date.plusDays(delta);
+            ZonedDateTime midnight = mskDay.atStartOfDay(MSK);
+            for (PeakWindow window : windows) {
+                ZonedDateTime start = midnight.plusMinutes(window.startMin)
+                        .withZoneSameInstant(zone);
+                ZonedDateTime end = midnight.plusMinutes(window.endMin)
+                        .withZoneSameInstant(zone);
+                ZonedDateTime overlapStart = start.isAfter(dayStart) ? start : dayStart;
+                ZonedDateTime overlapEnd = end.isBefore(dayEnd) ? end : dayEnd;
+                if (!overlapStart.isBefore(overlapEnd)) {
+                    continue;
+                }
+                float startMin = !overlapStart.isAfter(dayStart)
+                        ? 0f : minuteOfDay(overlapStart);
+                float endMin = !overlapEnd.isBefore(dayEnd)
+                        ? 1440f : minuteOfDay(overlapEnd);
+                if (endMin > startMin) {
+                    raw.add(new TimelineSegment(startMin, endMin, window));
+                }
+            }
+        }
+        Collections.sort(raw, new Comparator<TimelineSegment>() {
+            @Override
+            public int compare(TimelineSegment a, TimelineSegment b) {
+                int c = Float.compare(a.startMin, b.startMin);
+                return c != 0 ? c : Float.compare(a.endMin, b.endMin);
+            }
+        });
+        List<TimelineSegment> merged = new ArrayList<>();
+        for (TimelineSegment seg : raw) {
+            if (!merged.isEmpty()) {
+                TimelineSegment prev = merged.get(merged.size() - 1);
+                if (prev.sameWindow(seg.window)
+                        && Math.abs(prev.endMin - seg.startMin) < 0.01f) {
+                    merged.set(merged.size() - 1,
+                            new TimelineSegment(prev.startMin, seg.endMin, prev.window));
+                    continue;
+                }
+            }
+            merged.add(seg);
+        }
+        return merged;
+    }
+
+    private static float minuteOfDay(ZonedDateTime time) {
+        return time.getHour() * 60f + time.getMinute()
+                + time.getSecond() / 60f + time.getNano() / 60_000_000_000f;
     }
 }

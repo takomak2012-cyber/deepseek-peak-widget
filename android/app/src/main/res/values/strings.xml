@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">DeepSeek Виджет</string>
     <string name="widget_description">Обратный отсчёт до пиковых часов DeepSeek API</string>
+    <string name="widget_mini_label">DeepSeek Мини (2×2)</string>
+    <string name="widget_medium_label">DeepSeek (4×2)</string>
+    <string name="widget_large_label">DeepSeek Крупный (4×3)</string>
+    <string name="widget_xl_label">DeepSeek Большой (4×4)</string>
 </resources>

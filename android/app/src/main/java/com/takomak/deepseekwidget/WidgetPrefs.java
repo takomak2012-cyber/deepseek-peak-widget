@@ -19,6 +19,14 @@ public final class WidgetPrefs {
     public static final String KEY_DAYS_MASK = "days_mask";
     public static final String KEY_HONOR = "honor_cn_holidays";
     public static final String KEY_ZONE = "display_timezone";
+    public static final String KEY_OPACITY = "widget_opacity";
+    public static final String KEY_SHOW_TIMELINE = "show_timeline";
+    public static final String KEY_WIDGET_SIZE = "widget_size";
+
+    public static final int OPACITY_MIN = 45;
+    public static final int OPACITY_MAX = 100;
+    public static final int OPACITY_DEFAULT = 100;
+    public static final int WIDGET_SIZE_DEFAULT = 1;
 
     public static final String KEY_BAL_HAS = "balance_has";
     public static final String KEY_BAL_OK = "balance_ok";
@@ -73,11 +81,28 @@ public final class WidgetPrefs {
         return TimeZones.isValid(id) ? id.trim() : TimeZones.DEFAULT_ZONE;
     }
 
+    public static int getOpacity(Context context) {
+        int value = get(context).getInt(KEY_OPACITY, OPACITY_DEFAULT);
+        return Math.max(OPACITY_MIN, Math.min(OPACITY_MAX, value));
+    }
+
+    public static boolean getShowTimeline(Context context) {
+        return get(context).getBoolean(KEY_SHOW_TIMELINE, true);
+    }
+
+    public static int getWidgetSize(Context context) {
+        int value = get(context).getInt(KEY_WIDGET_SIZE, WIDGET_SIZE_DEFAULT);
+        return Math.max(0, Math.min(3, value));
+    }
+
     public static void saveSettings(Context context, String themeKey, boolean showBalance,
                                     String apiKey, String windowsRaw, int daysMask,
-                                    boolean honor, String zoneId) {
+                                    boolean honor, String zoneId, int opacity,
+                                    boolean showTimeline, int widgetSize) {
         String safeTheme = ThemePalette.byKey(themeKey).key;
         String safeZone = TimeZones.isValid(zoneId) ? zoneId.trim() : TimeZones.DEFAULT_ZONE;
+        int safeOpacity = Math.max(OPACITY_MIN, Math.min(OPACITY_MAX, opacity));
+        int safeSize = Math.max(0, Math.min(3, widgetSize));
         get(context).edit()
                 .putString(KEY_THEME, safeTheme)
                 .putBoolean(KEY_SHOW_BALANCE, showBalance)
@@ -86,6 +111,9 @@ public final class WidgetPrefs {
                 .putInt(KEY_DAYS_MASK, daysMask & 0x7F)
                 .putBoolean(KEY_HONOR, honor)
                 .putString(KEY_ZONE, safeZone)
+                .putInt(KEY_OPACITY, safeOpacity)
+                .putBoolean(KEY_SHOW_TIMELINE, showTimeline)
+                .putInt(KEY_WIDGET_SIZE, safeSize)
                 .apply();
     }
 

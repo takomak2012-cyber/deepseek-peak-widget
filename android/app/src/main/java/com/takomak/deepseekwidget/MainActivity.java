@@ -27,6 +27,7 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -69,7 +70,11 @@ public class MainActivity extends Activity {
     private static final int COLOR_ERROR = Color.parseColor("#FF8F5E");
 
     private RadioGroup themeGroup;
+    private RadioGroup sizeGroup;
     private Switch showBalanceSwitch;
+    private Switch timelineSwitch;
+    private SeekBar opacitySeek;
+    private TextView opacityLabel;
     private EditText apiKeyInput;
     private EditText windowsInput;
     private CheckBox honorCheck;
@@ -141,6 +146,33 @@ public class MainActivity extends Activity {
     private void buildWidgetPanel(LinearLayout parent) {
         LinearLayout panel = addPanel(parent, "Виджет");
 
+        panel.addView(makeLabel("Размер виджета"), matchWrap());
+        sizeGroup = new RadioGroup(this);
+        sizeGroup.setOrientation(RadioGroup.VERTICAL);
+        String[] sizes = {
+                "Мини · 2×2",
+                "Обычный · 4×2",
+                "Крупный · 4×3",
+                "Большой · 4×4"
+        };
+        for (int i = 0; i < sizes.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(View.generateViewId());
+            rb.setTag(i);
+            rb.setText(sizes[i]);
+            rb.setTextColor(COLOR_TEXT);
+            rb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            rb.setButtonTintList(ColorStateList.valueOf(COLOR_ACCENT));
+            rb.setPadding(0, dp(2), 0, dp(2));
+            sizeGroup.addView(rb);
+        }
+        panel.addView(sizeGroup, matchWrap());
+
+        TextView sizeHint = makeText("Кнопка ниже добавляет виджет выбранного размера. Все 4 размера также доступны в меню виджетов лаунчера.",
+                11, false, COLOR_DIM);
+        sizeHint.setPadding(0, dp(4), 0, dp(10));
+        panel.addView(sizeHint, matchWrap());
+
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -156,8 +188,64 @@ public class MainActivity extends Activity {
         panel.addView(row, matchWrap());
 
         TextView hint = makeText("Строка «Баланс DeepSeek: ¥ 12.34» внизу карточки виджета.", 11, false, COLOR_DIM);
-        hint.setPadding(0, dp(6), 0, 0);
+        hint.setPadding(0, dp(6), 0, dp(10));
         panel.addView(hint, matchWrap());
+
+        LinearLayout timelineRow = new LinearLayout(this);
+        timelineRow.setOrientation(LinearLayout.HORIZONTAL);
+        timelineRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView timelineLabel = makeText("Показывать шкалу 24 часов", 14, false, COLOR_TEXT);
+        timelineRow.addView(timelineLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        timelineSwitch = new Switch(this);
+        timelineSwitch.setShowText(false);
+        timelineSwitch.setThumbTintList(ColorStateList.valueOf(COLOR_ACCENT));
+        timelineSwitch.setTrackTintList(ColorStateList.valueOf(Color.parseColor("#4A567C")));
+        timelineRow.addView(timelineSwitch, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        panel.addView(timelineRow, matchWrap());
+
+        TextView timelineHint = makeText("Полоса суток 00:00–24:00 с пиковыми окнами, маркером текущего времени и подписями в выбранном часовом поясе.",
+                11, false, COLOR_DIM);
+        timelineHint.setPadding(0, dp(6), 0, dp(12));
+        panel.addView(timelineHint, matchWrap());
+
+        opacityLabel = makeText("Непрозрачность: 100%", 13, false, COLOR_TEXT);
+        panel.addView(opacityLabel, matchWrap());
+
+        opacitySeek = new SeekBar(this);
+        opacitySeek.setMax(WidgetPrefs.OPACITY_MAX - WidgetPrefs.OPACITY_MIN);
+        opacitySeek.setProgressTintList(ColorStateList.valueOf(COLOR_ACCENT));
+        opacitySeek.setProgressBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#33406A")));
+        opacitySeek.setThumbTintList(ColorStateList.valueOf(COLOR_ACCENT));
+        opacitySeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                updateOpacityLabel();
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        panel.addView(opacitySeek, matchWrap());
+
+        TextView opacityHint = makeText("От 45 до 100 %. Чем меньше значение, тем прозрачнее карточка виджета.",
+                11, false, COLOR_DIM);
+        opacityHint.setPadding(0, dp(2), 0, 0);
+        panel.addView(opacityHint, matchWrap());
+    }
+
+    private void updateOpacityLabel() {
+        if (opacitySeek == null || opacityLabel == null) {
+            return;
+        }
+        int value = WidgetPrefs.OPACITY_MIN + opacitySeek.getProgress();
+        opacityLabel.setText("Непрозрачность: " + value + "%");
     }
 
     private void buildApiPanel(LinearLayout parent) {
@@ -395,6 +483,18 @@ public class MainActivity extends Activity {
         }
 
         showBalanceSwitch.setChecked(WidgetPrefs.getShowBalance(this));
+        int savedSize = WidgetPrefs.getWidgetSize(this);
+        for (int i = 0; i < sizeGroup.getChildCount(); i++) {
+            View child = sizeGroup.getChildAt(i);
+            if (child instanceof RadioButton && child.getTag() instanceof Integer
+                    && (Integer) child.getTag() == savedSize) {
+                sizeGroup.check(child.getId());
+                break;
+            }
+        }
+        timelineSwitch.setChecked(WidgetPrefs.getShowTimeline(this));
+        opacitySeek.setProgress(WidgetPrefs.getOpacity(this) - WidgetPrefs.OPACITY_MIN);
+        updateOpacityLabel();
         apiKeyInput.setText(WidgetPrefs.getApiKey(this));
         windowsInput.setText(WidgetPrefs.getWindowsRaw(this));
 
@@ -496,9 +596,13 @@ public class MainActivity extends Activity {
         String apiKey = apiKeyInput.getText().toString().trim();
         boolean showBalance = showBalanceSwitch.isChecked();
         boolean honor = honorCheck.isChecked();
+        boolean showTimeline = timelineSwitch.isChecked();
+        int opacity = WidgetPrefs.OPACITY_MIN + opacitySeek.getProgress();
+        int widgetSize = selectedWidgetSize();
 
         WidgetPrefs.saveSettings(this, themeKey, showBalance, apiKey,
-                canonicalWindows, daysMask, honor, zoneId);
+                canonicalWindows, daysMask, honor, zoneId,
+                opacity, showTimeline, widgetSize);
         DeepSeekWidgetProvider.updateAllWidgets(this);
         updateBalanceView();
         return true;
@@ -572,6 +676,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    private int selectedWidgetSize() {
+        if (sizeGroup != null) {
+            int checkedId = sizeGroup.getCheckedRadioButtonId();
+            if (checkedId != View.NO_ID) {
+                View checked = sizeGroup.findViewById(checkedId);
+                if (checked != null && checked.getTag() instanceof Integer) {
+                    return Math.max(0, Math.min(3, (Integer) checked.getTag()));
+                }
+            }
+        }
+        return WidgetPrefs.getWidgetSize(this);
+    }
+
     private void requestPinWidget() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             Toast.makeText(this,
@@ -586,7 +703,8 @@ public class MainActivity extends Activity {
                     Toast.LENGTH_LONG).show();
             return;
         }
-        ComponentName provider = new ComponentName(this, DeepSeekWidgetProvider.class);
+        ComponentName provider = new ComponentName(this,
+                DeepSeekWidgetProvider.PROVIDER_CLASSES[selectedWidgetSize()]);
         boolean requested = manager.requestPinAppWidget(provider, null, null);
         Toast.makeText(this,
                 requested ? "Запрос на добавление виджета отправлен"

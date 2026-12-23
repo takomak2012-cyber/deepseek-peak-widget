@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Окно настроек виджета DeepSeek Peak Widget.
+set -u
+unset GDK_BACKEND
+exec /usr/bin/python3 -W ignore "$HOME/Projects/deepseek-peak-widget/settings.py" "$@"

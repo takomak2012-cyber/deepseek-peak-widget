@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Мастер-ключ для новых приложений WinDak. Пароли читаются из файла
+// на этапе сборки и никогда не попадают в репозиторий и в вывод Gradle.
+def masterKeystore = new File('/mnt/d/MyProgrammProject/_signing/windak-release.jks')
+def masterSigningFile = new File('/mnt/d/MyProgrammProject/_signing/windak-signing.properties')
+
+def signingProps = new Properties()
+if (masterSigningFile.exists()) {
+    masterSigningFile.withInputStream { signingProps.load(it) }
+}
+
+def signingSecret = { String propName ->
+    def value = signingProps.getProperty(propName)
+    return value == null ? '' : value
+}
+
+android {
+    namespace 'com.takomak.deepseekwidget'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.takomak.deepseekwidget"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.1"
+    }
+
+    signingConfigs {
+        release {
+            storeFile masterKeystore
+            storePassword signingSecret('storePassword')
+            keyAlias 'windak'
+            keyPassword signingSecret('keyPassword')
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        coreLibraryDesugaringEnabled true
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // Только build-time десугаринг java.time для API 24–25; UI-библиотек нет.
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+}

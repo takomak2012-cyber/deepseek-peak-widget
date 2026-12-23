@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+dist/
+build/
+node_modules/
+*.log
+.DS_Store
+android/.gradle/
+android/local.properties
+android/app/build/
+android/build/
+windows/node_modules/
+windows/dist/
+windows/out/

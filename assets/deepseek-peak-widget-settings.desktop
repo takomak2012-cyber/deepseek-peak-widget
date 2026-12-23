@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=DeepSeek Peak Widget Settings
+Name[ru]=Настройки виджета DeepSeek
+Comment=Configure the DeepSeek peak-hours desktop widget
+Comment[ru]=Настройка виджета пиковых часов DeepSeek
+Exec=/home/ubdol/.local/bin/deepseek-peak-widget-settings
+Icon=deepseek-peak-widget
+Terminal=false
+Categories=Settings;
+StartupNotify=true

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Запуск виджета пиковых часов DeepSeek (через XWayland — desktop-окно).
+set -u
+export GDK_BACKEND="${GDK_BACKEND:-x11}"
+exec /usr/bin/python3 -W ignore "$HOME/Projects/deepseek-peak-widget/deepseek_widget.py" "$@"

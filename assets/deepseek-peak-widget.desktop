@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=DeepSeek Peak Widget
+Name[ru]=Виджет пиковых часов DeepSeek
+Comment=Countdown to DeepSeek API peak hours
+Comment[ru]=Обратный отсчёт до пикового времени DeepSeek API
+Exec=/home/ubdol/.local/bin/deepseek-peak-widget
+Icon=deepseek-peak-widget
+Terminal=false
+Categories=Utility;Clock;
+StartupNotify=false
+Actions=settings;
+
+[Desktop Action settings]
+Name=Настройки виджета…
+Name[ru]=Настройки виджета…
+Exec=/home/ubdol/.local/bin/deepseek-peak-widget-settings

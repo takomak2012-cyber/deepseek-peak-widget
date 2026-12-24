@@ -14,7 +14,11 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -35,18 +39,28 @@ public final class BalanceFetcher {
     public static final class Result {
         public final boolean ok;
         public final String text;
+        public final Map<String, Double> balances;
 
-        private Result(boolean ok, String text) {
+        private Result(boolean ok, String text, Map<String, Double> balances) {
             this.ok = ok;
             this.text = text == null ? "" : text;
+            if (balances == null || balances.isEmpty()) {
+                this.balances = Collections.emptyMap();
+            } else {
+                this.balances = Collections.unmodifiableMap(new LinkedHashMap<>(balances));
+            }
         }
 
         public static Result success(String text) {
-            return new Result(true, text);
+            return new Result(true, text, null);
+        }
+
+        public static Result success(String text, Map<String, Double> balances) {
+            return new Result(true, text, balances);
         }
 
         public static Result failure() {
-            return new Result(false, "");
+            return new Result(false, "", null);
         }
     }
 
@@ -113,7 +127,7 @@ public final class BalanceFetcher {
             conn.setUseCaches(false);
             conn.setRequestProperty("Authorization", "Bearer " + key);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "DeepSeekWidget/1.0.2");
+            conn.setRequestProperty("User-Agent", "DeepSeekWidget/1.0.4");
 
             int code = conn.getResponseCode();
             if (code != HttpURLConnection.HTTP_OK) {
@@ -157,6 +171,7 @@ public final class BalanceFetcher {
             JSONObject root = new JSONObject(body);
             JSONArray infos = root.optJSONArray("balance_infos");
             List<String> parts = new ArrayList<>();
+            Map<String, Double> balances = new LinkedHashMap<>();
             if (infos != null) {
                 for (int i = 0; i < infos.length(); i++) {
                     JSONObject info = infos.optJSONObject(i);
@@ -172,12 +187,19 @@ public final class BalanceFetcher {
                     }
                     String symbol = currencySymbol(currency);
                     parts.add((symbol.isEmpty() ? "" : symbol + " ") + total);
+                    try {
+                        double value = Double.parseDouble(total);
+                        if (Double.isFinite(value) && !currency.isEmpty()) {
+                            balances.put(currency.toUpperCase(Locale.US), value);
+                        }
+                    } catch (NumberFormatException ignored) {
+                    }
                 }
             }
             if (parts.isEmpty()) {
                 return Result.success("нет данных");
             }
-            return Result.success(TextUtils.join(" · ", parts));
+            return Result.success(TextUtils.join(" · ", parts), balances);
         } catch (Throwable t) {
             return Result.failure();
         }

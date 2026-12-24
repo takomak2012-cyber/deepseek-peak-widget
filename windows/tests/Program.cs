@@ -557,6 +557,66 @@ internal static class TestProgram
             Eq(other.Text, "Баланс DeepSeek · EUR 7.50");
         });
 
+        Run("formatBalance: изменение за сутки", () =>
+        {
+            var day = new DateTime(2026, 12, 23, 10, 0, 0);
+            var st = new BalanceState
+            {
+                Status = "ok",
+                IsAvailable = true,
+                BalanceInfos =
+                {
+                    new BalanceInfo { Currency = "CNY", TotalBalance = "31.99" },
+                    new BalanceInfo { Currency = "USD", TotalBalance = "5.5" },
+                },
+                DailyDate = "2026-12-23",
+                DailyBaseline = new Dictionary<string, double> { ["CNY"] = 32.55, ["USD"] = 5.0 },
+            };
+            Eq(Balance.FormatBalance(st, day).Text,
+                "Баланс DeepSeek · ¥ 31.99 · $ 5.50 · за сутки −¥ 0.56, +$ 0.50");
+            Eq(Balance.FormatBalance(st, day.AddDays(1)).Text,
+                "Баланс DeepSeek · ¥ 31.99 · $ 5.50 · за сутки 0.00");
+            var zero = new BalanceState
+            {
+                Status = "ok",
+                IsAvailable = false,
+                BalanceInfos = { new BalanceInfo { Currency = "CNY", TotalBalance = "12.34" } },
+                DailyDate = "2026-12-23",
+                DailyBaseline = new Dictionary<string, double> { ["CNY"] = 12.34 },
+            };
+            Eq(Balance.FormatBalance(zero, day).Text,
+                "Баланс DeepSeek · ¥ 12.34 · за сутки 0.00 · недостаточно средств");
+        });
+
+        Run("buildCache: дневная база, смена суток и пропуск дней", () =>
+        {
+            var day1 = new DateTime(2026, 12, 23, 10, 0, 0);
+            BalanceFetchResult Fetch(string cny) => new()
+            {
+                Ok = true,
+                IsAvailable = true,
+                BalanceInfos = { new BalanceInfo { Currency = "CNY", TotalBalance = cny } },
+            };
+            var first = Balance.BuildCache(Fetch("32.55"), null, 1, day1);
+            Eq(first.DailyDate, "2026-12-23");
+            Eq(first.DailyBaseline["CNY"], 32.55);
+            Eq(first.LastBalances["CNY"], 32.55);
+
+            var sameDay = Balance.BuildCache(Fetch("31.99"), first, 2, day1.AddHours(2));
+            Eq(sameDay.DailyBaseline["CNY"], 32.55);
+            Eq(sameDay.LastBalances["CNY"], 31.99);
+
+            var nextDay = Balance.BuildCache(Fetch("40"), sameDay, 3, day1.AddDays(1));
+            Eq(nextDay.DailyDate, "2026-12-24");
+            Eq(nextDay.DailyBaseline["CNY"], 31.99);
+
+            var afterGap = Balance.BuildCache(Fetch("50"), nextDay, 4, day1.AddDays(3));
+            Eq(afterGap.DailyBaseline["CNY"], 50.0);
+
+            var noPrev = Balance.BuildCache(Fetch("10"), null, 5, day1);
+            Eq(noPrev.DailyBaseline["CNY"], 10.0);
+        });
+
         Run("formatBalance: is_available=false и пустой список", () =>
         {
             var r = Balance.FormatBalance(new BalanceState
@@ -628,7 +688,7 @@ internal static class TestProgram
                 Eq(method, "GET");
                 Eq(url, "https://api.deepseek.com/user/balance");
                 Eq(accept, "application/json");
-                True(ua is not null && ua.Contains("DeepSeekPeakWidget/1.0.2"), ua ?? "null");
+                True(ua is not null && ua.Contains("DeepSeekPeakWidget/1.0.3"), ua ?? "null");
             }
 
             using (var client = new HttpClient(new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.Unauthorized))))
@@ -676,7 +736,7 @@ internal static class TestProgram
             Eq(ThemeCatalog.GetPalette("frost").Light, true);
             Eq(ThemeCatalog.GetPalette("aurora").Light, false);
             Eq(ThemeCatalog.GetPalette("unknown").Bg1, 0xFF0B1024u);
-            Eq(AppInfo.Version, "1.0.2");
+            Eq(AppInfo.Version, "1.0.3");
             Eq(AppInfo.SiteUrl, "https://takomak2012-cyber.github.io/");
         });
 
@@ -790,7 +850,8 @@ internal static class TestProgram
         {
             var cfg = ConfigStore.NormalizeJson(JsonNode.Parse("""
             {"api_key":"sk-secret","balance_cache":{"ok":true,"is_available":false,"api_key":"sk-leak","key":"secret",
-             "balance_infos":[{"currency":"CNY","total_balance":"12.3","api_key":"sk-leak2"}],"fetched_at":123456}}
+             "balance_infos":[{"currency":"CNY","total_balance":"12.3","api_key":"sk-leak2"}],"fetched_at":123456,
+             "daily_date":"2026-12-23","daily_baseline":{"CNY":12.3},"last_date":"2026-12-23","last_balances":{"CNY":12.3}}}
             """));
             True(cfg.BalanceCache is not null && cfg.BalanceCache.Ok);
             Eq(cfg.BalanceCache!.IsAvailable, false);
@@ -798,6 +859,10 @@ internal static class TestProgram
             Eq(cfg.BalanceCache.BalanceInfos[0].Currency, "CNY");
             Eq(cfg.BalanceCache.BalanceInfos[0].TotalBalance, "12.3");
             Eq(cfg.BalanceCache.FetchedAt, 123456L);
+            Eq(cfg.BalanceCache.DailyDate, "2026-12-23");
+            Eq(cfg.BalanceCache.DailyBaseline["CNY"], 12.3);
+            Eq(cfg.BalanceCache.LastDate, "2026-12-23");
+            Eq(cfg.BalanceCache.LastBalances["CNY"], 12.3);
 
             var json = ConfigStore.ToJson(cfg);
             var cacheText = json["balance_cache"]!.ToJsonString();
@@ -805,7 +870,8 @@ internal static class TestProgram
             True(!cacheText.Contains("sk-leak"), "В кэше не должно быть значения ключа");
             True(!cacheText.Contains("\"key\""), "В кэше не должно быть поля key");
             var cacheObj = json["balance_cache"]!.AsObject();
-            Seq(cacheObj.Select(kv => kv.Key).OrderBy(k => k), "balance_infos", "fetched_at", "is_available", "ok");
+            Seq(cacheObj.Select(kv => kv.Key).OrderBy(k => k), "balance_infos", "daily_baseline", "daily_date",
+                "fetched_at", "is_available", "last_balances", "last_date", "ok");
             var infoObj = cacheObj["balance_infos"]!.AsArray()[0]!.AsObject();
             Seq(infoObj.Select(kv => kv.Key).OrderBy(k => k), "currency", "total_balance");
 

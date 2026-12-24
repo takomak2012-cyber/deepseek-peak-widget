@@ -224,7 +224,7 @@
                 android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:includeFontPadding="false"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="Баланс: укажите API-ключ"
                 android:textColor="#8E7CFF"
                 android:textSize="11sp"

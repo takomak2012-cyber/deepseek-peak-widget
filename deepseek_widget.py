@@ -1260,11 +1260,10 @@ class DeepSeekWidget:
             return
         if self._balance_key != key or self._balance_result is None:
             self._balance_key = key
-            cached = balance_mod.load_cached_result(key)
-            if cached is not None:
-                self._balance_result = cached
-            self._set_balance_text(self._balance_result)
+            self._balance_result = balance_mod.load_cached_result(key)
             self._balance_next_fetch = 0.0
+        if self._balance_result is not None:
+            self._set_balance_text(self._balance_result)
         now = datetime.now(timezone.utc).timestamp()
         if self._balance_thread is not None and self._balance_thread.is_alive():
             return
@@ -1291,6 +1290,7 @@ class DeepSeekWidget:
             return False
         if (self.cfg.get("api_key") or "").strip() != key:
             return False
+        result = balance_mod.apply_daily_change(result, key)
         self._balance_result = result
         self._set_balance_text(result)
         balance_mod.save_cache(result, key)

@@ -185,6 +185,10 @@ public static class ConfigStore
                     })
                     .ToList(),
                 FetchedAt = cache.FetchedAt < 0 ? 0 : cache.FetchedAt,
+                DailyDate = (cache.DailyDate ?? "").Trim(),
+                DailyBaseline = NormalizeAmountMap(cache.DailyBaseline),
+                LastDate = (cache.LastDate ?? "").Trim(),
+                LastBalances = NormalizeAmountMap(cache.LastBalances),
             };
         }
         else
@@ -315,6 +319,45 @@ public static class ConfigStore
         return (int)n;
     }
 
+    private static Dictionary<string, double> NormalizeAmountMap(Dictionary<string, double>? source)
+    {
+        var result = new Dictionary<string, double>();
+        if (source is null) return result;
+        foreach (var pair in source)
+        {
+            var currency = (pair.Key ?? "").Trim().ToUpperInvariant();
+            if (currency.Length == 0 || !double.IsFinite(pair.Value)) continue;
+            result[currency] = pair.Value;
+        }
+        return result;
+    }
+
+    private static Dictionary<string, double> AmountMapNode(JsonNode? node)
+    {
+        var result = new Dictionary<string, double>();
+        if (node is not JsonObject obj) return result;
+        foreach (var pair in obj)
+        {
+            var currency = pair.Key.Trim().ToUpperInvariant();
+            if (currency.Length == 0) continue;
+            if (TryGetNumber(pair.Value, out var amount, allowString: true) && double.IsFinite(amount))
+                result[currency] = amount;
+        }
+        return result;
+    }
+
+    private static JsonObject AmountMapJson(Dictionary<string, double>? map)
+    {
+        var result = new JsonObject();
+        if (map is null) return result;
+        foreach (var pair in map)
+        {
+            if (!double.IsFinite(pair.Value)) continue;
+            result[pair.Key] = pair.Value;
+        }
+        return result;
+    }
+
     private static BalanceCache? CacheNode(JsonNode? node)
     {
         if (node is not JsonObject obj) return null;
@@ -341,6 +384,10 @@ public static class ConfigStore
             IsAvailable = TryGetBool(obj["is_available"], false),
             BalanceInfos = infos,
             FetchedAt = fetchedAt,
+            DailyDate = StringValue(obj["daily_date"]).Trim(),
+            DailyBaseline = AmountMapNode(obj["daily_baseline"]),
+            LastDate = StringValue(obj["last_date"]).Trim(),
+            LastBalances = AmountMapNode(obj["last_balances"]),
         };
     }
 
@@ -498,6 +545,10 @@ public static class ConfigStore
             }
             c["balance_infos"] = infos;
             c["fetched_at"] = cache.FetchedAt;
+            c["daily_date"] = cache.DailyDate;
+            c["daily_baseline"] = AmountMapJson(cache.DailyBaseline);
+            c["last_date"] = cache.LastDate;
+            c["last_balances"] = AmountMapJson(cache.LastBalances);
             o["balance_cache"] = c;
         }
         else

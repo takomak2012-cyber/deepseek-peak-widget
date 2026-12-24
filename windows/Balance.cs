@@ -25,6 +25,10 @@ public sealed class BalanceCache
     public bool IsAvailable { get; set; }
     public List<BalanceInfo> BalanceInfos { get; set; } = new();
     public long FetchedAt { get; set; }
+    public string DailyDate { get; set; } = "";
+    public Dictionary<string, double> DailyBaseline { get; set; } = new();
+    public string LastDate { get; set; } = "";
+    public Dictionary<string, double> LastBalances { get; set; } = new();
 
     public BalanceCache Clone() => new()
     {
@@ -32,6 +36,10 @@ public sealed class BalanceCache
         IsAvailable = IsAvailable,
         BalanceInfos = BalanceInfos.Select(i => i.Clone()).ToList(),
         FetchedAt = FetchedAt,
+        DailyDate = DailyDate,
+        DailyBaseline = new Dictionary<string, double>(DailyBaseline),
+        LastDate = LastDate,
+        LastBalances = new Dictionary<string, double>(LastBalances),
     };
 }
 
@@ -41,6 +49,10 @@ public sealed class BalanceState
     public bool IsAvailable { get; init; } = true;
     public List<BalanceInfo> BalanceInfos { get; init; } = new();
     public long FetchedAt { get; init; }
+    public string DailyDate { get; init; } = "";
+    public Dictionary<string, double> DailyBaseline { get; init; } = new();
+    public string LastDate { get; init; } = "";
+    public Dictionary<string, double> LastBalances { get; init; } = new();
 
     public BalanceState Clone() => new()
     {
@@ -48,6 +60,10 @@ public sealed class BalanceState
         IsAvailable = IsAvailable,
         BalanceInfos = BalanceInfos.Select(i => i.Clone()).ToList(),
         FetchedAt = FetchedAt,
+        DailyDate = DailyDate,
+        DailyBaseline = new Dictionary<string, double>(DailyBaseline),
+        LastDate = LastDate,
+        LastBalances = new Dictionary<string, double>(LastBalances),
     };
 }
 
@@ -88,14 +104,105 @@ public static class Balance
 
     public static string FormatMoney(BalanceInfo? info)
     {
-        var currency = (info?.Currency ?? "").Trim().ToUpperInvariant();
+        var currency = NormalizeCurrency(info?.Currency);
         var amount = FormatAmount(info?.TotalBalance);
         if (CurrencySymbols.TryGetValue(currency, out var symbol))
             return $"{symbol} {amount}";
         return currency.Length > 0 ? $"{currency} {amount}" : amount;
     }
 
-    public static BalanceFormatResult FormatBalance(BalanceState? state)
+    private static string NormalizeCurrency(string? currency)
+        => (currency ?? "").Trim().ToUpperInvariant();
+
+    public static string LocalDay(DateTime? now = null)
+        => (now ?? DateTime.Now).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public static Dictionary<string, double> ParseBalances(IEnumerable<BalanceInfo>? infos)
+    {
+        var result = new Dictionary<string, double>();
+        if (infos is null) return result;
+        foreach (var info in infos)
+        {
+            if (info is null) continue;
+            var currency = NormalizeCurrency(info.Currency);
+            if (currency.Length == 0) continue;
+            if (double.TryParse((info.TotalBalance ?? "").Trim(), NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out var amount) && double.IsFinite(amount))
+                result[currency] = amount;
+        }
+        return result;
+    }
+
+    public static string FormatDailyChange(
+        IReadOnlyDictionary<string, double> balances,
+        IReadOnlyDictionary<string, double>? baseline,
+        IEnumerable<string>? order = null)
+    {
+        var parts = new List<string>();
+        var seen = new HashSet<string>();
+        var currencies = order is not null ? order : balances.Keys;
+        foreach (var rawCurrency in currencies)
+        {
+            var currency = NormalizeCurrency(rawCurrency);
+            if (currency.Length == 0 || !seen.Add(currency)) continue;
+            if (!balances.TryGetValue(currency, out var current)) continue;
+            var baseAmount = baseline is not null && baseline.TryGetValue(currency, out var b) ? b : current;
+            var delta = Math.Round(current - baseAmount, 2);
+            if (!double.IsFinite(delta) || Math.Abs(delta) < 0.005) continue;
+            var sign = delta > 0 ? "+" : "−";
+            var amount = Math.Abs(delta).ToString("F2", CultureInfo.InvariantCulture);
+            var money = CurrencySymbols.TryGetValue(currency, out var symbol)
+                ? $"{symbol} {amount}"
+                : (currency.Length > 0 ? $"{currency} {amount}" : amount);
+            parts.Add(sign + money);
+        }
+        return parts.Count > 0 ? string.Join(", ", parts) : "0.00";
+    }
+
+    public static BalanceCache BuildCache(
+        BalanceFetchResult result,
+        BalanceCache? previous,
+        long fetchedAt,
+        DateTime? now = null)
+    {
+        var infos = (result.BalanceInfos ?? new List<BalanceInfo>())
+            .Where(i => i is not null)
+            .Select(i => i.Clone())
+            .ToList();
+        var moment = now ?? DateTime.Now;
+        var today = LocalDay(moment);
+        var yesterday = moment.Date.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var current = ParseBalances(infos);
+        var prevDay = previous?.DailyDate ?? "";
+        var prevBaseline = previous?.DailyBaseline ?? new Dictionary<string, double>();
+        var prevLastDate = previous?.LastDate ?? "";
+        var prevLast = previous?.LastBalances ?? new Dictionary<string, double>();
+        var baseline = new Dictionary<string, double>();
+        foreach (var pair in current)
+        {
+            var currency = pair.Key;
+            if (prevDay == today && prevBaseline.TryGetValue(currency, out var baseSameDay))
+                baseline[currency] = baseSameDay;
+            else if (prevDay != today && prevLastDate == yesterday &&
+                     prevLast.TryGetValue(currency, out var baseYesterday))
+                baseline[currency] = baseYesterday;
+            else
+                baseline[currency] = pair.Value;
+        }
+        return new BalanceCache
+        {
+            Ok = true,
+            IsAvailable = result.IsAvailable,
+            BalanceInfos = infos,
+            FetchedAt = fetchedAt,
+            DailyDate = today,
+            DailyBaseline = baseline,
+            LastDate = today,
+            LastBalances = new Dictionary<string, double>(current),
+        };
+    }
+
+    public static BalanceFormatResult FormatBalance(BalanceState? state, DateTime? now = null)
     {
         var st = state ?? new BalanceState { Status = "no_key" };
         switch (st.Status)
@@ -113,6 +220,15 @@ public static class Balance
                 var infos = st.BalanceInfos ?? new List<BalanceInfo>();
                 var amounts = infos.Select(FormatMoney).Where(s => s.Length > 0).ToList();
                 var text = $"Баланс DeepSeek · {(amounts.Count > 0 ? string.Join(" · ", amounts) : "нет данных")}";
+                if (!string.IsNullOrEmpty(st.DailyDate))
+                {
+                    var today = LocalDay(now);
+                    var change = st.DailyDate == today
+                        ? FormatDailyChange(ParseBalances(infos), st.DailyBaseline,
+                            infos.Select(i => i.Currency))
+                        : "0.00";
+                    text += $" · за сутки {change}";
+                }
                 var tone = "normal";
                 if (!st.IsAvailable)
                 {

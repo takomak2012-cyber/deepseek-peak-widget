@@ -319,6 +319,10 @@ internal sealed class AppController : ApplicationContext
         IsAvailable = cache.IsAvailable,
         BalanceInfos = cache.BalanceInfos.Select(i => i.Clone()).ToList(),
         FetchedAt = cache.FetchedAt,
+        DailyDate = cache.DailyDate,
+        DailyBaseline = new Dictionary<string, double>(cache.DailyBaseline),
+        LastDate = cache.LastDate,
+        LastBalances = new Dictionary<string, double>(cache.LastBalances),
     };
 
     private void InitBalanceFromCache()
@@ -409,13 +413,7 @@ internal sealed class AppController : ApplicationContext
 
         if (result.Ok)
         {
-            var cache = new BalanceCache
-            {
-                Ok = true,
-                IsAvailable = result.IsAvailable,
-                BalanceInfos = result.BalanceInfos.Select(i => i.Clone()).ToList(),
-                FetchedAt = NowMs(),
-            };
+            var cache = Balance.BuildCache(result, _config.BalanceCache, NowMs());
             var next = _config.Clone();
             next.BalanceCache = cache;
             _config = ConfigStore.Normalize(next);
